@@ -24,7 +24,7 @@ def lexical_analysis():
         return jsonify({'error': error.as_string(), 'tokens': []})
 
     token_list = [
-        {'type': tok.type, 'value': str(tok.value) if tok.value is not None else None} 
+        {'type': tok.type, 'value': str(tok.value) if tok.value is not None else None}
         for tok in tokens
     ]
 
