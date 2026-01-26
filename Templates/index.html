@@ -1,204 +1,237 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>DSArv Lexical Analyzer</title>
-<style>
-  /* Full-viewport layout */
-  html, body {
-    height: 100%; margin: 0; padding: 0; box-sizing: border-box;
-  }
-  body {
-    font-family: Arial, sans-serif; background: #f3e1be;
-    margin: 0; padding: 0;
-    height: 100vh;
-    position: relative;
-  }
-  body::before {
-    content: '';
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background-image: url('bg.png'); 
-    background-size: cover;
-    background-position: center;
-    opacity: 0.4;
-    z-index: -1;
-  }
-  .container {
-    width: 100%; height: 100%;
-    display: flex; gap: 15px; background: #fff0c1; padding: 80px; box-sizing: border-box;
-  }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DSArv Lexical Analyzer</title>
+    <style>
+      html, body {
+        height: 100%; margin: 0; padding: 0; box-sizing: border-box;
+      }
+      body {
+        font-family: Arial, sans-serif; background: #f3e1be;
+        margin: 0; padding: 0; height: 100vh; position: relative;
+      }
+      body::before {
+        content: "";
+        position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+        background-image: url("bg.png"); background-size: cover;
+        background-position: center; opacity: 0.4; z-index: -1;
+      }
+      .container {
+        width: 100%; height: 100%; display: flex; gap: 15px;
+        background: #fff0c1; padding: 80px; box-sizing: border-box;
+      }
+      .left-column {
+        flex: 3; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+      }
+      .code-area {
+        flex: 1; background: #d3d3d3; color: #111; font-family: monospace;
+        padding: 14px; border-radius: 4px; border: 1px solid #bfbfbf;
+        font-size: 1.12rem; resize: none; overflow: auto; min-height: 0; line-height: 1.45;
+      }
+      .sidebar {
+        flex: 1; background: #db9600; padding: 10px; border-radius: 3px;
+        display: flex; flex-direction: column; gap: 12px; color: black; font-weight: bold;
+        min-width: 220px; min-height: 0; overflow: auto;
+      }
+      .token-headers {
+        display: flex; justify-content: space-between; gap: 8px;
+        padding: 6px 8px; font-size: 0.95rem; color: #111; font-weight: 800;
+      }
+      .token-list {
+        flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 8px;
+      }
+      .token-box {
+        background: #d3d3d3; color: #111; padding: 10px;
+        display: flex; justify-content: space-between; align-items: flex-start;
+        border-radius: 4px; border: 1px solid #bfbfbf; gap: 15px; 
+      }
+      .lexeme-text {
+        text-align: left; word-break: break-word; white-space: pre-wrap; flex: 1;
+      }
+      .token-type {
+        font-size: 0.85em; color: #444; text-align: right;
+        white-space: nowrap; flex-shrink: 0; margin-top: 2px; 
+      }
+      header {
+        width: 100%; font-weight: 900; font-size: 5rem; color: black;
+        margin-bottom: 0px; display: flex; justify-content: space-between; align-items: center;
+      }
+      .orange {
+        color: #db9600; font-weight: 900; font-size: 5.2rem; letter-spacing: 1px;
+      }
+      .button-group { display: flex; gap: 10px; }
+      button {
+        background: #db9600; border: none; padding: 12px 20px; font-weight: 700;
+        cursor: pointer; color: black; border-radius: 2px;
+        display: flex; align-items: center; gap: 6px; margin-top: 30px;
+      }
+      button:hover { background: #c38600; }
+      button:focus { outline: 2px solid #db9600; }
+      
+      #fileNameDisplay {
+        font-family: monospace; font-weight: bold; color: #555;
+        margin-bottom: 5px; font-size: 0.9rem; min-height: 1.2em;
+      }
 
-  /* Left column (header + code area) */
-  .left-column { flex: 3; display: flex; flex-direction: column; min-width: 0; min-height: 0 }
-  .code-area {
-    flex: 1; background: #d3d3d3; color: #111; font-family: monospace;
-    padding: 14px; border-radius: 4px; border: 1px solid #bfbfbf; font-size: 1.12rem;
-    resize: none; overflow: auto; min-height: 0; line-height: 1.45;
-  }
+      .modal {
+        display: none; position: fixed; z-index: 10; left: 0; top: 0;
+        width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5);
+      }
+      .modal-content {
+        background-color: #fff0c1; padding: 30px;
+        border: 1px solid #bfbfbf; border-radius: 4px; width: 90%; max-width: 800px;
+        color: #111; font-family: Arial, sans-serif; font-size: 1rem;
+        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.2); line-height: 1.6;
+      }
+      .close {
+        color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; margin-top: -10px;
+      }
+      .close:hover { color: black; }
+      .modal-content h2 {
+        margin-top: 0; border-bottom: 2px solid #db9600; padding-bottom: 10px;
+      }
+      .modal-content h3 { margin-bottom: 5px; color: #c38600; }
+      .modal-content ul { margin-top: 5px; padding-left: 20px; }
+      .modal-content li { margin-bottom: 5px; }
+    </style>
+  </head>
+  <body>
+    <input type="file" id="fileInput" style="display: none;" />
 
-  /* Right column (tokens) */
-  .sidebar {
-    flex: 1; background: #db9600; padding: 10px; border-radius: 3px;
-    display: flex; flex-direction: column; gap: 12px; color: black; font-weight: bold;
-    min-width: 220px; min-height: 0; overflow: auto;
-  }
-  .token-headers {
-    display: flex; justify-content: space-between; gap: 8px;
-    padding: 6px 8px; font-size: 0.95rem; color: #111; font-weight: 800;
-  }
-  .token-list { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 8px }
-  .token-box {
-    background: #d3d3d3;
-    color: #111;
-    padding: 8px;
-    display: flex; justify-content: space-between;
-    border-radius: 4px; border: 1px solid #bfbfbf;
-  }
-  header {
-    width: 100%; font-weight: 900; font-size: 5rem;
-    color: black; margin-bottom: 0px;
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .orange { color: #db9600; font-weight: 900; font-size: 5.2rem; letter-spacing: 1px }
-  .button-group {
-    display: flex; gap: 10px;
-  }
-  button {
-    background: #db9600; border: none; padding: 12px 20px;
-    font-weight: 700; cursor: pointer; color: black;
-    border-radius: 2px;
-    display: flex; align-items: center; gap: 6px;
-    margin-top: 30px;
-  }
-  button:hover { background: #c38600 }
-  button:focus { outline: 2px solid #db9600 }
-  .modal {
-    display: none; position: fixed; z-index: 10; left: 0; top: 0;
-    width: 100%; height: 100%; background-color: rgba(0,0,0,0.5);
-  }
-  .modal-content {
-    background-color: #fff0c1; padding: 20px;
-    border: 1px solid #bfbfbf; border-radius: 4px; width: 90%; max-width: 900px;
-    color: #111; font-family: Arial, sans-serif; font-size: 0.9em;
-    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  }
-  .close {
-    color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer;
-  }
-  .close:hover { color: black; }
-</style>
-</head>
-<body>
-<div class="container">
-  <div class="left-column">
-    <header>
-      <div><span class="orange">DSA</span><span>rv</span></div>
-      <div class="button-group">
-        <button id="aboutBtn" title="About DSArv">About DSArv</button>
-        <button id="runBtn" title="Run Code">&#9654; RUN CODE</button>
+    <div class="container">
+      <div class="left-column">
+        <header>
+          <div><span class="orange">DSA</span><span>rv</span></div>
+          <div class="button-group">
+            <button id="aboutBtn" title="About DSArv">About DSArv</button>
+            <button id="uploadBtn" title="Upload File">UPLOAD FILE</button>
+            <button id="runBtn" title="Run Code">&#9654; RUN CODE</button>
+          </div>
+        </header>
+        
+        <div id="fileNameDisplay"></div>
+        
+        <textarea id="codeInput" class="code-area" placeholder="INSERT CODE HERE"></textarea>
       </div>
-    </header>
-    <textarea id="codeInput" class="code-area" placeholder="INSERT CODE HERE"></textarea>
-  </div>
-  <div class="sidebar">
-    <div class="token-headers">
-      <div>Lexemes</div>
+      <div class="sidebar">
+        <div class="token-headers">
+          <span>Lexeme</span>
+          <span>Token Type</span>
+        </div>
+        <div id="tokenPanel" class="token-list"></div>
+      </div>
     </div>
-    <div id="tokenPanel" class="token-list"></div>
-  </div>
-</div>
 
-<div id="aboutModal" class="modal">
-  <div class="modal-content">
-    <span class="close">&times;</span>
-    <div style="white-space: pre; font-size: 1.1em;">
-      <div style="font-size: 1.5em; font-weight: bold; margin-bottom: 10px;">DSArv is the Programming Language you truly Deserve</div>
-
-Inspiration: Language Inspired by Phyton
-Focus: Making Data Structure easier, safer, and more enjoyable to use
-
-DSArv Principles:
-- Beginner-Friendly Simplicity
-	Clear and readable syntax
-	Uses familiar grammar and logical structure
-	Focuses on coding logic, not complex rules
-
-- Built-In Data Structures
-	Includes Linked List, Stack, Queue, Tree, Graph by default
-	No imports or external libraries required
-	Supports immediate experimentation and learning
-
-- Concept-First Learning
-	Prioritizes understanding algorithms and data structures
-	Minimizes boilerplate code and syntax distractions
-	Encourages direct application of concepts
-
-Why DSArv?
-	Existing Programming Language do not have built-in data structures
-	Others provide data structures but only partial, requiring imports or external libraries (Python, Java).
-	Beginners spend more time fixing syntax than learning algorithms.
+    <div id="aboutModal" class="modal">
+      <div class="modal-content">
+        <span class="close">&times;</span>
+        <h2>DSArv: The Programming Language You Deserve</h2>
+        <p>
+          <strong>Inspiration:</strong> Language Inspired by Python.<br>
+          <strong>Focus:</strong> Making Data Structures easier, safer, and more enjoyable to use.
+        </p>
+        <hr style="border: 0; border-top: 1px solid #ccc; margin: 15px 0;">
+        <h3>DSArv Principles</h3>
+        <ul>
+          <li><strong>Beginner-Friendly Simplicity:</strong> Clear and readable syntax using familiar grammar. Focuses on coding logic rather than complex syntax rules.</li>
+          <li><strong>Built-In Data Structures:</strong> Includes Linked Lists, Stacks, Queues, Trees, and Graphs by default. No imports or external libraries required.</li>
+          <li><strong>Concept-First Learning:</strong> Prioritizes understanding algorithms. Minimizes boilerplate code to encourage direct application of concepts.</li>
+        </ul>
+        <h3>Why DSArv?</h3>
+        <p>Existing programming languages often lack built-in data structures or require complex library imports (e.g., Python, Java). Beginners consequently spend more time debugging syntax than learning the core algorithms. DSArv bridges this gap.</p>
+      </div>
     </div>
-  </div>
-</div>
 
-<script>
-  document.getElementById('runBtn').onclick = async () => {
-    let code = document.getElementById('codeInput').value;
-    const tokenPanel = document.getElementById('tokenPanel');
-    tokenPanel.innerHTML = 'Processing...';
+    <script>
+      let currentFilename = 'Manual Input'; // Default filename changed here
 
-    // Normalize smart/curly quotes to plain ASCII quotes so the lexer accepts them
-    code = code.replace(/[\u201C\u201D\u201E\u201F\u275D\u275E]/g, '"')
-               .replace(/[\u2018\u2019\u201A\u201B\u275B\u275C]/g, "'");
-
-    try {
-      const resp = await fetch('/lexical', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ code })
+      // Reset filename if user types manually
+      document.getElementById('codeInput').addEventListener('input', () => {
+        if (currentFilename !== 'Manual Input') {
+          currentFilename = 'Manual Input';
+          document.getElementById('fileNameDisplay').innerText = ''; 
+        }
       });
-      const data = await resp.json();
 
-      if (data.error) {
-        tokenPanel.innerHTML = `<div style="color:red;">Error: ${data.error}</div>`;
-        return;
-      }
+      document.getElementById('uploadBtn').onclick = () => {
+        document.getElementById('fileInput').click();
+      };
 
-      if(data.tokens.length === 0) {
-        tokenPanel.innerHTML = 'No tokens found.';
-        return;
-      }
+      document.getElementById('fileInput').onchange = (event) => {
+        const file = event.target.files[0];
+        if (file) {
+          currentFilename = file.name;
+          document.getElementById('fileNameDisplay').innerText = `Current File: ${currentFilename}`;
+          
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            document.getElementById('codeInput').value = e.target.result;
+          };
+          reader.readAsText(file);
+        }
+      };
 
-      tokenPanel.innerHTML = '';
-      data.tokens.forEach(t => {
-        const div = document.createElement('div');
-        div.className = 'token-box';
-        div.innerHTML = `<span>${t.value || ''}</span><span>${t.type}</span>`;
-        tokenPanel.appendChild(div);
-      });
-    } catch {
-      tokenPanel.innerHTML = `<div style="color:red;">Network error</div>`;
-    }
-  };
+      document.getElementById("runBtn").onclick = async () => {
+        let code = document.getElementById("codeInput").value;
+        const tokenPanel = document.getElementById("tokenPanel");
+        tokenPanel.innerHTML = "Processing...";
 
-  document.getElementById('aboutBtn').onclick = () => {
-    document.getElementById('aboutModal').style.display = 'block';
-  };
+        code = code
+          .replace(/[\u201C\u201D\u201E\u201F\u275D\u275E]/g, '"')
+          .replace(/[\u2018\u2019\u201A\u201B\u275B\u275C]/g, "'");
 
-  // Close modal when clicking the close button
-  document.querySelector('.close').onclick = () => {
-    document.getElementById('aboutModal').style.display = 'none';
-  };
+        try {
+          const resp = await fetch("/lexical", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code: code, filename: currentFilename }),
+          });
+          const data = await resp.json();
 
-  // Close modal when clicking outside
-  window.onclick = (event) => {
-    const modal = document.getElementById('aboutModal');
-    if (event.target === modal) {
-      modal.style.display = 'none';
-    }
-  };
-</script>
-</body>
+          if (data.error) {
+            // FIX: Escape HTML characters to prevent rendering bugs
+            const safeError = data.error.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            tokenPanel.innerHTML = `<div style="color:red; white-space: pre-wrap;">Error: ${safeError}</div>`;
+            return;
+          }
+
+          if (data.tokens.length === 0) {
+            tokenPanel.innerHTML = "No tokens found.";
+            return;
+          }
+
+          tokenPanel.innerHTML = "";
+          data.tokens.forEach((t) => {
+            const div = document.createElement("div");
+            div.className = "token-box";
+            div.innerHTML = `
+          <span class="lexeme-text">${t.value !== null ? t.value : ""}</span>
+          <span class="token-type">${t.type}</span>
+        `;
+            tokenPanel.appendChild(div);
+          });
+        } catch {
+          tokenPanel.innerHTML = `<div style="color:red;">Network error</div>`;
+        }
+      };
+
+      document.getElementById("aboutBtn").onclick = () => {
+        document.getElementById("aboutModal").style.display = "block";
+      };
+
+      document.querySelector(".close").onclick = () => {
+        document.getElementById("aboutModal").style.display = "none";
+      };
+
+      window.onclick = (event) => {
+        const modal = document.getElementById("aboutModal");
+        if (event.target === modal) {
+          modal.style.display = "none";
+        }
+      };
+    </script>
+  </body>
 </html>
