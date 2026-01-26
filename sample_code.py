@@ -1,26 +1,20 @@
-# DSArv Test File (Python Compatible)
-# This code is valid Python but uses tokens defined in your lexer.
+# DSArv Compatible Code (Standard Assignment)
 
-def main():
-    # Variable Declarations using Type Hints
-    count: int = 10
-    velocity: float = 9.81
-    message: str = "System Ready"
+# 1. Variable Declarations
+# Use simple assignment instead of ": int" or "int x"
+count = 10
+velocity = 9.81
+message = "System Ready"
 
-    # Data Structure Initialization
-    values: list = [1, 2, 3, 4]
+# 2. Data Structure Initialization
+values = [1, 2, 3, 4]
 
-    # Logic and Arithmetic Operators
-    while count > 0:
-        count -= 1
-        velocity = velocity * 2.0
-        
-        if count == 5:
-            print(message)
-        else:
-            print("Processing...")
-
-    return 0
-
-if __name__ == "__main__":
-    main()
+# 3. Logic
+while count > 0:
+    count -= 1
+    velocity = velocity * 2.0
+    
+    if count == 5:
+        print(message)
+    else:
+        print("Processing...")

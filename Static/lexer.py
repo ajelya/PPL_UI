@@ -28,6 +28,10 @@ class IllegalCharError(Error):
     def __init__(self, pos_start, pos_end, details):
         super().__init__(pos_start, pos_end, 'Illegal Character', details)
 
+class ExpectedCharError(Error):
+    def __init__(self, pos_start, pos_end, details):
+        super().__init__(pos_start, pos_end, 'Expected Character', details)
+
 ####################################
 # POSITION
 ####################################
@@ -40,7 +44,7 @@ class Position:
         self.fn = fn
         self.ftxt = ftxt
 
-    def advance(self, current_char):
+    def advance(self, current_char=None):
         self.idx += 1
         self.col += 1
 
@@ -57,7 +61,7 @@ class Position:
 # TOKEN TYPES
 ####################################
 
-# Data Types
+# Data Type Keywords
 TT_TYPE_INT    = 'TYPE_INT'
 TT_TYPE_FLOAT  = 'TYPE_FLOAT'
 TT_TYPE_STR    = 'TYPE_STR'
@@ -67,54 +71,69 @@ TT_TYPE_TUPLE  = 'TYPE_TUPLE'
 TT_TYPE_SET    = 'TYPE_SET'
 TT_TYPE_DICT   = 'TYPE_DICT'
 
+# Literals
+TT_INT_LITERAL   = 'INT_LITERAL'
+TT_FLOAT_LITERAL = 'FLOAT_LITERAL'
+TT_STRING        = 'STRING_LITERAL'
+TT_BOOL_LITERAL  = 'BOOL_LITERAL' 
+
 # Arithmetic Operators
-TT_ARITH_PLUS   = 'ARITH_PLUS'      # +
-TT_ARITH_MINUS  = 'ARITH_MINUS'     # -
-TT_ARITH_MUL    = 'ARITH_MUL'       # *
-TT_ARITH_DIV    = 'ARITH_DIV'       # /
-TT_ARITH_MOD    = 'ARITH_MOD'       # %
-TT_ARITH_FLOOR  = 'ARITH_FLOOR'     # //
-TT_ARITH_POW    = 'ARITH_POW'       # **
+TT_ARITH_PLUS   = 'ARITH_PLUS'
+TT_ARITH_MINUS  = 'ARITH_MINUS'
+TT_ARITH_MUL    = 'ARITH_MUL'
+TT_ARITH_DIV    = 'ARITH_DIV'
+TT_ARITH_MOD    = 'ARITH_MOD'
+TT_ARITH_FLOOR  = 'ARITH_FLOOR'
+TT_ARITH_POW    = 'ARITH_POW'
 
 # Assignment Operators
-TT_ASSIGN        = 'ASSIGN'          # =
-TT_ASSIGN_ADD    = 'ASSIGN_ADD'      # +=
-TT_ASSIGN_SUB    = 'ASSIGN_SUB'      # -=
-TT_ASSIGN_MUL    = 'ASSIGN_MUL'      # *=
-TT_ASSIGN_DIV    = 'ASSIGN_DIV'      # /=
-TT_ASSIGN_FLOOR  = 'ASSIGN_FLOOR'    # //=
-TT_ASSIGN_MOD    = 'ASSIGN_MOD'      # %=
-TT_ASSIGN_POW    = 'ASSIGN_POW'      # **=
+TT_ASSIGN        = 'ASSIGN'
+TT_ASSIGN_ADD    = 'ASSIGN_ADD'
+TT_ASSIGN_SUB    = 'ASSIGN_SUB'
+TT_ASSIGN_MUL    = 'ASSIGN_MUL'
+TT_ASSIGN_DIV    = 'ASSIGN_DIV'
+TT_ASSIGN_FLOOR  = 'ASSIGN_FLOOR'
+TT_ASSIGN_MOD    = 'ASSIGN_MOD'
+TT_ASSIGN_POW    = 'ASSIGN_POW'
 
 # Relational Operators
-TT_REL_EQUAL     = 'REL_EQUAL'       # ==
-TT_REL_NOT_EQ    = 'REL_NOT_EQ'      # !=
-TT_REL_LT        = 'REL_LT'          # <
-TT_REL_GT        = 'REL_GT'          # >
-TT_REL_LTE       = 'REL_LTE'         # <=
-TT_REL_GTE       = 'REL_GTE'         # >=
+TT_REL_EQUAL     = 'REL_EQUAL'
+TT_REL_NOT_EQ    = 'REL_NOT_EQ'
+TT_REL_LT        = 'REL_LT'
+TT_REL_GT        = 'REL_GT'
+TT_REL_LTE       = 'REL_LTE'
+TT_REL_GTE       = 'REL_GTE'
 
 # Delimiters & Structures
 TT_IDENTIFIER   = 'IDENTIFIER'
 TT_KEYWORD      = 'KEYWORD'
 TT_RESERVED     = 'RESERVED'
 
-TT_DELIM_LPAREN   = 'DELIM_LPAREN'    # (
-TT_DELIM_RPAREN   = 'DELIM_RPAREN'    # )
-TT_DELIM_LBRACKET = 'DELIM_LBRACKET'  # [
-TT_DELIM_RBRACKET = 'DELIM_RBRACKET'  # ]
-TT_DELIM_COMMA    = 'DELIM_COMMA'     # ,
-TT_DELIM_COLON    = 'DELIM_COLON'     # :
-TT_DELIM_DOT      = 'DELIM_DOT'       # .
+TT_DELIM_LPAREN   = 'DELIM_LPAREN'
+TT_DELIM_RPAREN   = 'DELIM_RPAREN'
+TT_DELIM_LBRACKET = 'DELIM_LBRACKET'
+TT_DELIM_RBRACKET = 'DELIM_RBRACKET'
+TT_DELIM_COMMA    = 'DELIM_COMMA'
+TT_DELIM_COLON    = 'DELIM_COLON'
+TT_DELIM_DOT      = 'DELIM_DOT'
 
-TT_STRING       = 'STRING_LITERAL'
 TT_NEWLINE      = 'NEWLINE'
 TT_COMMENT      = 'COMMENT'
+TT_INDENT       = 'INDENT' 
+TT_DEDENT       = 'DEDENT' 
 
 class Token:
-    def __init__(self, type_, value=None):
+    def __init__(self, type_, value=None, pos_start=None, pos_end=None):
         self.type = type_
         self.value = value
+        
+        if pos_start:
+            self.pos_start = pos_start.copy()
+            self.pos_end = pos_start.copy()
+            self.pos_end.advance()
+        
+        if pos_end:
+            self.pos_end = pos_end.copy()
 
     def __repr__(self):
         if self.value is not None:
@@ -139,43 +158,23 @@ KEYWORDS = {
     'linkedList','tree','graph','stack','queue','heap',
     'insert','append','remove','push','pop','peek',
     'addNode','addEdge','dfs','bfs','enqueue','dequeue',
-    'inOrder','preOrder','postOrder'
+    'inOrder','preOrder','postOrder',
+    'True', 'False', 'true', 'false'
 }
 
 RESERVED_WORDS = {
-    'int','float','str','bool','list','tuple','set','dict',
     'flow','route','transaction','event','ref','move','borrow',
-    'try','catch','finally','raise','ensure'
+    'ensure'
 }
-
-####################################
-# OPERATOR TOKENS
-####################################
 
 OPERATOR_TOKENS = {
-    '+': TT_ARITH_PLUS,
-    '-': TT_ARITH_MINUS,
-    '*': TT_ARITH_MUL,
-    '/': TT_ARITH_DIV,
-    '%': TT_ARITH_MOD,
-    '**': TT_ARITH_POW,
-    '//': TT_ARITH_FLOOR,
-    '=': TT_ASSIGN,
-    '==': TT_REL_EQUAL,
-    '!=': TT_REL_NOT_EQ,
-    '<': TT_REL_LT,
-    '>': TT_REL_GT,
-    '<=': TT_REL_LTE,
-    '>=': TT_REL_GTE,
-    '+=': TT_ASSIGN_ADD,
-    '-=': TT_ASSIGN_SUB,
-    '*=': TT_ASSIGN_MUL,
-    '/=': TT_ASSIGN_DIV,
-    '%=': TT_ASSIGN_MOD,
-    '**=': TT_ASSIGN_POW,
+    '+': TT_ARITH_PLUS, '-': TT_ARITH_MINUS, '*': TT_ARITH_MUL, '/': TT_ARITH_DIV,
+    '%': TT_ARITH_MOD, '**': TT_ARITH_POW, '//': TT_ARITH_FLOOR, '=': TT_ASSIGN,
+    '==': TT_REL_EQUAL, '!=': TT_REL_NOT_EQ, '<': TT_REL_LT, '>': TT_REL_GT,
+    '<=': TT_REL_LTE, '>=': TT_REL_GTE, '+=': TT_ASSIGN_ADD, '-=': TT_ASSIGN_SUB,
+    '*=': TT_ASSIGN_MUL, '/=': TT_ASSIGN_DIV, '%=': TT_ASSIGN_MOD, '**=': TT_ASSIGN_POW,
     '//=': TT_ASSIGN_FLOOR,
 }
-
 VALID_OPERATORS = set(OPERATOR_TOKENS.keys())
 
 ####################################
@@ -188,6 +187,7 @@ class Lexer:
         self.text = text
         self.pos = Position(-1, 0, -1, fn, text)
         self.current_char = None
+        self.indent_stack = [0] 
         self.advance()
 
     def advance(self):
@@ -200,125 +200,151 @@ class Lexer:
 
     def make_tokens(self):
         tokens = []
-        errors = []  # Changed: Store multiple errors in a list
-
+        errors = []
+        
         while self.current_char is not None:
-            # whitespace
+            pos_start = self.pos.copy()
+
             if self.current_char in ' \t':
                 self.advance()
-            
-            # square brackets
             elif self.current_char == '[':
-                tokens.append(Token(TT_DELIM_LBRACKET, '[')); self.advance()
+                tokens.append(Token(TT_DELIM_LBRACKET, '[', pos_start)); self.advance()
             elif self.current_char == ']':
-                tokens.append(Token(TT_DELIM_RBRACKET, ']')); self.advance()
-
-            # comments
+                tokens.append(Token(TT_DELIM_RBRACKET, ']', pos_start)); self.advance()
             elif self.current_char == '#':
-                tokens.append(self.make_comment())
-
-            # newline
+                tokens.append(self.make_comment()) 
             elif self.current_char == '\n':
-                tokens.append(Token(TT_NEWLINE, '\\n'))
-                self.advance()
-
-            # identifiers
+                new_tokens, new_err = self.make_newline()
+                tokens.extend(new_tokens)
+                if new_err: errors.append(new_err)
             elif self.current_char in letters or self.current_char == '_':
                 tokens.append(self.make_identifier())
-
-            # numbers
             elif self.current_char in numbers:
                 tokens.append(self.make_number())
-
-            # strings
             elif self.current_char == '"':
-                tokens.append(self.make_string('"'))
+                # FIX: Check for errors (unterminated string)
+                tok, err = self.make_string('"')
+                if err: errors.append(err)
+                if tok: tokens.append(tok)
             elif self.current_char == "'":
-                tokens.append(self.make_string("'"))
-
-            # Operators
+                # FIX: Check for errors (unterminated string)
+                tok, err = self.make_string("'")
+                if err: errors.append(err)
+                if tok: tokens.append(tok)
             elif self.current_char in '+-*/%=!<>':
                 tok, err = self.make_operator()
                 if err: errors.append(err)
                 if tok: tokens.append(tok)
-
-            # Delimiters
             elif self.current_char == '(':
-                tokens.append(Token(TT_DELIM_LPAREN, '(')); self.advance()
+                tokens.append(Token(TT_DELIM_LPAREN, '(', pos_start)); self.advance()
             elif self.current_char == ')':
-                tokens.append(Token(TT_DELIM_RPAREN, ')')); self.advance()
+                tokens.append(Token(TT_DELIM_RPAREN, ')', pos_start)); self.advance()
             elif self.current_char == ',':
-                tokens.append(Token(TT_DELIM_COMMA, ',')); self.advance()
+                tokens.append(Token(TT_DELIM_COMMA, ',', pos_start)); self.advance()
             elif self.current_char == ':':
-                tokens.append(Token(TT_DELIM_COLON, ':')); self.advance()
-
+                tokens.append(Token(TT_DELIM_COLON, ':', pos_start)); self.advance()
             elif self.current_char == '.':
                 nxt = self.peek()
                 if nxt is not None and nxt in numbers:
                     tokens.append(self.make_number())
                 else:
-                    tokens.append(Token(TT_DELIM_DOT, '.')); self.advance()
-
+                    tokens.append(Token(TT_DELIM_DOT, '.', pos_start)); self.advance()
             else:
-                # Catch unknown characters or sequences, add to errors, and advance
-                pos_start = self.pos.copy()
-                unknown_str = ''
-                while self.current_char is not None and self.current_char in special_characters:
-                    unknown_str += self.current_char
-                    self.advance()
-                if unknown_str:
-                    errors.append(IllegalCharError(pos_start, self.pos, f"'{unknown_str}'"))
-                else:
-                    # If not special, it's truly unknown
-                    ch = self.current_char
-                    self.advance()
-                    errors.append(IllegalCharError(pos_start, self.pos, f"'{ch}'"))
+                unknown_char = self.current_char
+                self.advance()
+                errors.append(IllegalCharError(pos_start, self.pos, f"'{unknown_char}'"))
 
-        # Return both tokens and the list of errors
-        return tokens, (errors if len(errors) > 0 else None)
+        # End of File: Deduct any remaining indentation
+        while len(self.indent_stack) > 1:
+            tokens.append(Token(TT_DEDENT, None, self.pos))
+            self.indent_stack.pop()
 
-    ####################
-    # helpers
-    ####################
+        return tokens, (errors if errors else None)
+
+    def make_newline(self):
+        pos_start = self.pos.copy()
+        tokens = [Token(TT_NEWLINE, '\\n', pos_start)]
+        self.advance() 
+
+        spaces = 0
+        while self.current_char == ' ' or self.current_char == '\t':
+            spaces += 1
+            self.advance()
+        
+        if self.current_char == '\n' or self.current_char == '#':
+            return tokens, None
+        
+        current_indent = self.indent_stack[-1]
+
+        if spaces > current_indent:
+            self.indent_stack.append(spaces)
+            tokens.append(Token(TT_INDENT, None, self.pos))
+        elif spaces < current_indent:
+            while spaces < self.indent_stack[-1]:
+                self.indent_stack.pop()
+                tokens.append(Token(TT_DEDENT, None, self.pos))
+            
+            if spaces != self.indent_stack[-1]:
+                 return tokens, IllegalCharError(self.pos, self.pos, "Unindent does not match any outer indentation level")
+        
+        return tokens, None
 
     def make_comment(self):
-        comment_str = ''
+        pos_start = self.pos.copy()
+        comment_text = ''
+        self.advance() 
+
         while self.current_char is not None and self.current_char != '\n':
-            comment_str += self.current_char
+            comment_text += self.current_char
             self.advance()
-        return Token(TT_COMMENT, comment_str)
+        
+        return Token(TT_COMMENT, comment_text.strip(), pos_start, self.pos)
 
     def make_string(self, quote_type):
+        pos_start = self.pos.copy()
         self.advance()
         s = ''
         escape = False
+        
+        # Loop until we find the closing quote or run out of file
         while self.current_char is not None and (self.current_char != quote_type or escape):
             if escape:
+                escape = False
                 if self.current_char == 'n': s += '\n'
                 elif self.current_char == 't': s += '\t'
                 else: s += self.current_char
-                escape = False
             else:
                 if self.current_char == '\\': escape = True
                 else: s += self.current_char
             self.advance()
-        if self.current_char == quote_type:
-            self.advance()
-            return Token(TT_STRING, s)
-        return Token(TT_STRING, s)
+        
+        # FIX: Check if we hit EOF without closing the quote
+        if self.current_char != quote_type:
+             return None, ExpectedCharError(pos_start, self.pos, f"Unterminated string literal (expected {quote_type})")
+
+        self.advance() # Eat the closing quote
+        return Token(TT_STRING, s, pos_start, self.pos), None
 
     def make_identifier(self):
-        id_str = self.current_char
-        self.advance()
-        while (self.current_char is not None and (self.current_char in letters or self.current_char in numbers or self.current_char == '_')):
+        pos_start = self.pos.copy()
+        id_str = ''
+        while self.current_char is not None and (self.current_char in letters + numbers + '_'):
             id_str += self.current_char
             self.advance()
-        if id_str in TYPE_KEYWORDS: return Token(TYPE_KEYWORDS[id_str], id_str)
-        if id_str in RESERVED_WORDS: return Token(TT_RESERVED, id_str)
-        if id_str in KEYWORDS: return Token(TT_KEYWORD, id_str)
-        return Token(TT_IDENTIFIER, id_str)
+        
+        tok_type = TT_IDENTIFIER
+        if id_str in TYPE_KEYWORDS: tok_type = TYPE_KEYWORDS[id_str]
+        elif id_str in RESERVED_WORDS: tok_type = TT_RESERVED
+        elif id_str in KEYWORDS: 
+            if id_str in ('True', 'False', 'true', 'false'):
+                tok_type = TT_BOOL_LITERAL
+            else:
+                tok_type = TT_KEYWORD
+        
+        return Token(tok_type, id_str, pos_start, self.pos)
 
     def make_number(self):
+        pos_start = self.pos.copy()
         num_str = ''
         dot_count = 0
         while self.current_char is not None and (self.current_char in numbers + '.'):
@@ -327,23 +353,39 @@ class Lexer:
                 dot_count += 1
             num_str += self.current_char
             self.advance()
-        if dot_count == 0: return Token(TT_TYPE_INT, int(num_str))
-        return Token(TT_TYPE_FLOAT, float(num_str))
+        
+        if dot_count == 0: return Token(TT_INT_LITERAL, int(num_str), pos_start, self.pos)
+        return Token(TT_FLOAT_LITERAL, float(num_str), pos_start, self.pos)
 
     def make_operator(self):
         pos_start = self.pos.copy()
-        op_str = ''
-        while self.current_char is not None and self.current_char in '+-*/%=!<>':
-            op_str += self.current_char
-            self.advance()
-        if op_str in VALID_OPERATORS:
-            return Token(OPERATOR_TOKENS[op_str], op_str), None
-        else:
-            return None, IllegalCharError(pos_start, self.pos, f"'{op_str}'")
+        
+        # FIX: Longest Match approach (Greedy check)
+        # Check 3 chars ahead (e.g. **=)
+        c1 = self.current_char
+        c2 = self.peek(1)
+        c3 = self.peek(2)
+        
+        op3 = (c1 or '') + (c2 or '') + (c3 or '')
+        if len(op3) == 3 and op3 in VALID_OPERATORS:
+            self.advance(); self.advance(); self.advance()
+            return Token(OPERATOR_TOKENS[op3], op3, pos_start, self.pos), None
 
-####################################
-# RUN
-####################################
+        # Check 2 chars ahead (e.g. ==, <=, +=)
+        op2 = (c1 or '') + (c2 or '')
+        if len(op2) == 2 and op2 in VALID_OPERATORS:
+            self.advance(); self.advance()
+            return Token(OPERATOR_TOKENS[op2], op2, pos_start, self.pos), None
+
+        # Check 1 char (e.g. +, -)
+        op1 = (c1 or '')
+        if op1 in VALID_OPERATORS:
+            self.advance()
+            return Token(OPERATOR_TOKENS[op1], op1, pos_start, self.pos), None
+
+        # Fallback error
+        self.advance()
+        return None, IllegalCharError(pos_start, self.pos, f"'{op1}'")
 
 def run(fn, text):
     lexer = Lexer(fn, text)

@@ -3,13 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DSArv Lexical Analyzer</title>
+    <title>DSArv IDE</title>
     <style>
       html, body {
         height: 100%; margin: 0; padding: 0; box-sizing: border-box;
       }
       body {
-        font-family: Arial, sans-serif; background: #f3e1be;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+        background: #f3e1be;
         margin: 0; padding: 0; height: 100vh; position: relative;
       }
       body::before {
@@ -20,87 +21,129 @@
       }
       .container {
         width: 100%; height: 100%; display: flex; gap: 15px;
-        background: #fff0c1; padding: 80px; box-sizing: border-box;
+        background: rgba(255, 240, 193, 0.9); padding: 40px; box-sizing: border-box;
       }
-      .left-column {
-        flex: 3; display: flex; flex-direction: column; min-width: 0; min-height: 0;
-      }
-      .code-area {
-        flex: 1; background: #d3d3d3; color: #111; font-family: monospace;
-        padding: 14px; border-radius: 4px; border: 1px solid #bfbfbf;
-        font-size: 1.12rem; resize: none; overflow: auto; min-height: 0; line-height: 1.45;
-      }
-      .sidebar {
-        flex: 1; background: #db9600; padding: 10px; border-radius: 3px;
-        display: flex; flex-direction: column; gap: 12px; color: black; font-weight: bold;
-        min-width: 220px; min-height: 0; overflow: auto;
-      }
-      .token-headers {
-        display: flex; justify-content: space-between; gap: 8px;
-        padding: 6px 8px; font-size: 0.95rem; color: #111; font-weight: 800;
-      }
-      .token-list {
-        flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 8px;
-      }
-      .token-box {
-        background: #d3d3d3; color: #111; padding: 10px;
-        display: flex; justify-content: space-between; align-items: flex-start;
-        border-radius: 4px; border: 1px solid #bfbfbf; gap: 15px; 
-      }
-      .error-box {
-        background: #2b0000; color: #ff4d4d; padding: 12px; border-radius: 4px;
-        border: 1px solid red; font-size: 0.85rem; white-space: pre-wrap;
-        margin-bottom: 10px; font-family: monospace;
-      }
-      .lexeme-text {
-        text-align: left; word-break: break-word; white-space: pre-wrap; flex: 1;
-      }
-      .token-type {
-        font-size: 0.85em; color: #444; text-align: right;
-        white-space: nowrap; flex-shrink: 0; margin-top: 2px; 
-      }
-      header {
-        width: 100%; font-weight: 900; font-size: 5rem; color: black;
-        margin-bottom: 0px; display: flex; justify-content: space-between; align-items: center;
-      }
-      .orange {
-        color: #db9600; font-weight: 900; font-size: 5.2rem; letter-spacing: 1px;
-      }
-      .button-group { display: flex; gap: 10px; }
-      button {
-        background: #db9600; border: none; padding: 12px 20px; font-weight: 700;
-        cursor: pointer; color: black; border-radius: 2px;
-        display: flex; align-items: center; gap: 6px; margin-top: 30px;
-      }
-      button:hover { background: #c38600; }
-      button:focus { outline: 2px solid #db9600; }
       
-      #fileNameDisplay {
-        font-family: monospace; font-weight: bold; color: #555;
-        margin-bottom: 5px; font-size: 0.9rem; min-height: 1.2em;
+      /* --- LEFT COLUMN (Code & Terminal) --- */
+      .left-column {
+        flex: 3; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+      }
+      
+      header {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 5px;
+      }
+      .logo { font-weight: 900; font-size: 3rem; color: black; }
+      .orange { color: #db9600; }
+      
+      .toolbar {
+        display: flex; justify-content: space-between; align-items: center;
+        background: #e0e0e0; padding: 8px 15px; border-radius: 4px; border: 1px solid #bfbfbf;
+      }
+      .file-info { font-family: monospace; color: #555; font-weight: bold; }
+      .status-badge {
+        padding: 5px 12px; border-radius: 4px; color: white; font-weight: bold; 
+        font-size: 0.9rem; display: none; text-transform: uppercase; letter-spacing: 0.5px;
+      }
+      .status-success { background-color: #28a745; }
+      .status-error { background-color: #dc3545; }
+
+      /* Code Area */
+      .code-area {
+        flex: 2; background: #fff; color: #111; font-family: 'Consolas', 'Courier New', monospace;
+        padding: 15px; border-radius: 4px; border: 1px solid #bfbfbf;
+        font-size: 1.1rem; resize: none; overflow: auto; line-height: 1.5;
+        white-space: pre;
       }
 
+      /* Terminal Area */
+      .terminal-container {
+        flex: 1; display: flex; flex-direction: column; 
+        background: #1e1e1e; border-radius: 4px; border: 1px solid #333;
+        overflow: hidden; min-height: 150px;
+      }
+      .terminal-header {
+        background: #333; color: #ddd; padding: 5px 10px; font-size: 0.85rem; font-weight: bold;
+        display: flex; justify-content: space-between;
+      }
+      .terminal-body {
+        flex: 1; padding: 10px; color: #f0f0f0; font-family: 'Consolas', monospace;
+        overflow-y: auto; font-size: 0.95rem;
+      }
+      .term-line { margin-bottom: 4px; }
+      .term-err { color: #ff6b6b; cursor: pointer; }
+      .term-err:hover { text-decoration: underline; background: rgba(255, 107, 107, 0.1); }
+      .term-success { color: #51cf66; }
+      .term-info { color: #aaa; }
+
+      /* --- RIGHT COLUMN (Sidebar) --- */
+      .sidebar {
+        flex: 1; background: #db9600; padding: 10px; border-radius: 4px;
+        display: flex; flex-direction: column; gap: 10px; color: black;
+        min-width: 250px; border: 1px solid #b57b00;
+      }
+      .sidebar-header {
+        display: flex; justify-content: space-between; align-items: center;
+        font-weight: 800; padding-bottom: 5px; border-bottom: 2px solid rgba(0,0,0,0.1);
+      }
+      .filter-group {
+        font-size: 0.8rem; font-weight: normal; display: flex; align-items: center; gap: 5px;
+      }
+      .token-list {
+        flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px;
+      }
+      .token-box {
+        background: #fff; color: #111; padding: 8px 12px;
+        display: flex; justify-content: space-between; align-items: center;
+        border-radius: 3px; border-left: 4px solid #555; font-size: 0.9rem;
+      }
+      .token-box.keyword { border-left-color: #800080; } /* Purple */
+      .token-box.identifier { border-left-color: #0000FF; } /* Blue */
+      .token-box.literal { border-left-color: #008000; } /* Green */
+      
+      /* Buttons */
+      .btn-primary {
+        background: #db9600; border: none; padding: 10px 20px; font-weight: 700;
+        cursor: pointer; color: black; border-radius: 3px; font-size: 0.9rem;
+        transition: background 0.2s;
+      }
+      .btn-primary:hover { background: #b57b00; color: white; }
+      .controls { display: flex; gap: 10px; }
+
+      /* --- MODAL CSS --- */
       .modal {
-        display: none; position: fixed; z-index: 10; left: 0; top: 0;
-        width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5);
+        display: none; 
+        position: fixed; 
+        z-index: 1000; 
+        left: 0;
+        top: 0;
+        width: 100%; 
+        height: 100%; 
+        overflow: auto; 
+        background-color: rgba(0,0,0,0.6); 
       }
       .modal-content {
-        background-color: #fff0c1; padding: 30px;
-        border: 1px solid #bfbfbf; border-radius: 4px; width: 90%; max-width: 800px;
-        color: #111; font-family: Arial, sans-serif; font-size: 1rem;
-        position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-        box-shadow: 0 4px 10px rgba(0,0,0,0.2); line-height: 1.6;
+        background-color: #fefefe;
+        margin: 80px auto; 
+        padding: 30px;
+        border: 1px solid #888;
+        width: 500px;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        font-family: 'Segoe UI', sans-serif;
       }
       .close {
-        color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; margin-top: -10px;
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
       }
-      .close:hover { color: black; }
-      .modal-content h2 {
-        margin-top: 0; border-bottom: 2px solid #db9600; padding-bottom: 10px;
+      .close:hover,
+      .close:focus {
+        color: black;
+        text-decoration: none;
+        cursor: pointer;
       }
-      .modal-content h3 { margin-bottom: 5px; color: #c38600; }
-      .modal-content ul { margin-top: 5px; padding-left: 20px; }
-      .modal-content li { margin-bottom: 5px; }
     </style>
   </head>
   <body>
@@ -109,98 +152,132 @@
     <div class="container">
       <div class="left-column">
         <header>
-          <div><span class="orange">DSA</span><span>rv</span></div>
-          <div class="button-group">
-            <button id="aboutBtn" title="About DSArv">About DSArv</button>
-            <button id="uploadBtn" title="Upload File">UPLOAD FILE</button>
-            <button id="runBtn" title="Run Code">&#9654; RUN CODE</button>
+          <div class="logo"><span class="orange">DSA</span><span>rv</span></div>
+          <div class="controls">
+            <button class="btn-primary" id="aboutBtn">ABOUT</button>
+            <button class="btn-primary" id="uploadBtn">UPLOAD</button>
+            <button class="btn-primary" id="runBtn" style="background:#222; color:#db9600;">&#9654; RUN</button>
           </div>
         </header>
-        
-        <div id="fileNameDisplay"></div>
-        
-        <textarea id="codeInput" class="code-area" placeholder="INSERT CODE HERE"></textarea>
-      </div>
-      <div class="sidebar">
-        <div class="token-headers">
-          <span>Lexeme</span>
-          <span>Token Type</span>
+
+        <div class="toolbar">
+          <div class="file-info" id="fileNameDisplay">Manual Input</div>
+          <div id="statusBadge" class="status-badge">READY</div>
         </div>
-        <div id="tokenPanel" class="token-list"></div>
+        
+        <textarea id="codeInput" class="code-area" placeholder="# Type your DSArv code here...
+int x = 10
+if x > 5:
+    print('Hello World')"></textarea>
+
+        <div class="terminal-container">
+          <div class="terminal-header">
+            <span>CONSOLE / OUTPUT</span>
+            <span style="cursor:pointer;" onclick="clearTerminal()">Clear</span>
+          </div>
+          <div id="terminalBody" class="terminal-body">
+            <div class="term-info">> DSArv Environment Ready...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar">
+        <div class="sidebar-header">
+          <span>TOKENS</span>
+          <div class="filter-group">
+            <input type="checkbox" id="filterTokens">
+            <label for="filterTokens">Hide symbols</label>
+          </div>
+        </div>
+        <div id="tokenPanel" class="token-list">
+          <div style="opacity:0.6; font-size:0.9rem;">Run code to see tokens...</div>
+        </div>
       </div>
     </div>
 
     <div id="aboutModal" class="modal">
       <div class="modal-content">
         <span class="close">&times;</span>
-        <h2>DSArv: The Programming Language You Deserve</h2>
-        <p>
-          <strong>Inspiration:</strong> Language Inspired by Python.<br>
-          <strong>Focus:</strong> Making Data Structures easier, safer, and more enjoyable to use.
-        </p>
-        <hr style="border: 0; border-top: 1px solid #ccc; margin: 15px 0;">
-        <h3>DSArv Principles</h3>
-        <ul>
-          <li><strong>Beginner-Friendly Simplicity:</strong> Clear and readable syntax using familiar grammar. Focuses on coding logic rather than complex syntax rules.</li>
-          <li><strong>Built-In Data Structures:</strong> Includes Linked Lists, Stacks, Queues, Trees, and Graphs by default. No imports or external libraries required.</li>
-          <li><strong>Concept-First Learning:</strong> Prioritizes understanding algorithms. Minimizes boilerplate code to encourage direct application of concepts.</li>
-        </ul>
-        <h3>Why DSArv?</h3>
-        <p>Existing programming languages often lack built-in data structures or require complex library imports (e.g., Python, Java). Beginners consequently spend more time debugging syntax than learning the core algorithms. DSArv bridges this gap.</p>
+        
+        <div style="text-align: center; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+            <h2 style="margin:0; color:#db9600; font-weight: 900; letter-spacing: 1px;">DSArv</h2>
+            <p style="font-style: italic; color: #666; margin-top: 5px;">"The Programming Language you truly DSArv"</p>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <h4 style="margin-bottom: 10px; color: #333; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 0.5px;">Prepared by Group 8:</h4>
+            <ul style="list-style: none; padding: 0; line-height: 1.6; color: #444; font-size: 0.95rem;">
+                <li>Fernandez, Cherry Nicole</li>
+                <li>Garcia, Duncan Girauld G.</li>
+                <li>Lorena, Maria Angela M.</li>
+                <li>Mosqueda, Frances M.</li>
+                <li>Navarra, John Harold J.</li>
+                <li>Nogar, Joshua A.</li>
+            </ul>
+        </div>
+
+        <div style="background: #f9f9f9; padding: 15px; border-radius: 4px; font-size: 0.9em; border-left: 4px solid #db9600;">
+            <strong style="color: #333;">Prepared for:</strong><br>
+            Professor Montaigne G. Molejon<br>
+            <span style="color: #666;">COSC 303 - Principles of Programming Languages</span>
+        </div>
+
+        <div style="margin-top: 25px; text-align: right;">
+            <button onclick="document.getElementById('aboutModal').style.display='none'" class="btn-primary" style="padding: 8px 20px;">Close</button>
+        </div>
       </div>
     </div>
 
     <script>
       let currentFilename = 'Manual Input';
+      let lastTokens = [];
 
+      // --- 1. HIGHLIGHT LOGIC ---
       function highlightLine(lineNumber) {
         const textarea = document.getElementById('codeInput');
         const lines = textarea.value.split('\n');
         if (lineNumber < 1 || lineNumber > lines.length) return;
         
+        // Calculate char index
         let start = 0;
         for (let i = 0; i < lineNumber - 1; i++) {
-          start += lines[i].length + 1; // +1 for \n
+          start += lines[i].length + 1; // +1 for newline
         }
         const end = start + lines[lineNumber - 1].length;
         
         textarea.focus();
         textarea.setSelectionRange(start, end);
-        textarea.scrollTop = (lineNumber - 1) * textarea.scrollHeight / lines.length;
+        // Scroll to line
+        const lineHeight = 24; 
+        textarea.scrollTop = (lineNumber - 1) * lineHeight - (textarea.clientHeight / 2);
       }
 
-      document.getElementById('codeInput').addEventListener('input', () => {
-        if (currentFilename !== 'Manual Input') {
-          currentFilename = 'Manual Input';
-          document.getElementById('fileNameDisplay').innerText = ''; 
-        }
-      });
+      // --- 2. TERMINAL LOGIC ---
+      function logToTerminal(html, type = 'info') {
+        const term = document.getElementById('terminalBody');
+        const div = document.createElement('div');
+        div.className = 'term-line ' + (type === 'error' ? 'term-err' : type === 'success' ? 'term-success' : 'term-info');
+        div.innerHTML = html;
+        term.appendChild(div);
+        term.scrollTop = term.scrollHeight; 
+        return div;
+      }
 
-      document.getElementById('uploadBtn').onclick = () => {
-        document.getElementById('fileInput').click();
-      };
+      function clearTerminal() {
+        document.getElementById('terminalBody').innerHTML = '';
+      }
 
-      document.getElementById('fileInput').onchange = (event) => {
-        const file = event.target.files[0];
-        if (file) {
-          currentFilename = file.name;
-          document.getElementById('fileNameDisplay').innerText = `Current File: ${currentFilename}`;
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            document.getElementById('codeInput').value = e.target.result;
-          };
-          reader.readAsText(file);
-        }
-      };
-
+      // --- 3. RUN BUTTON LOGIC ---
       document.getElementById("runBtn").onclick = async () => {
         let code = document.getElementById("codeInput").value;
-        const tokenPanel = document.getElementById("tokenPanel");
-        tokenPanel.innerHTML = "Processing...";
+        const statusBadge = document.getElementById("statusBadge");
+        
+        // Pre-process smart quotes
+        code = code.replace(/[\u201C\u201D\u201E\u201F\u275D\u275E]/g, '"').replace(/[\u2018\u2019\u201A\u201B\u275B\u275C]/g, "'");
 
-        code = code
-          .replace(/[\u201C\u201D\u201E\u201F\u275D\u275E]/g, '"')
-          .replace(/[\u2018\u2019\u201A\u201B\u275B\u275C]/g, "'");
+        clearTerminal();
+        logToTerminal("> Compiling...", 'info');
+        statusBadge.style.display = 'none';
 
         try {
           const resp = await fetch("/lexical", {
@@ -210,60 +287,111 @@
           });
           const data = await resp.json();
 
-          // Reset the panel
-          tokenPanel.innerHTML = "";
-
-          // 1. DISPLAY ERRORS (If any)
+          // A. HANDLE STATUS
+          statusBadge.style.display = 'block';
           if (data.errors && data.errors.length > 0) {
-            data.errors.forEach((err) => {
-              const safeMessage = err.message.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-              const errDiv = document.createElement("div");
-              errDiv.className = "error-box";
-              errDiv.innerHTML = `<strong>LEXICAL ERROR:</strong> ${safeMessage}<br><em>Line ${err.line}</em>`;
-              errDiv.style.cursor = "pointer";
-              errDiv.title = "Click to highlight line " + err.line;
-              errDiv.onclick = () => {
-                highlightLine(err.line);
-              };
-              tokenPanel.appendChild(errDiv);
+            statusBadge.innerText = "BUILD FAILED";
+            statusBadge.className = "status-badge status-error";
+            logToTerminal(`> Build Failed: ${data.errors.length} errors found.`, 'error');
+            
+            // B. PRINT ERRORS TO TERMINAL
+            data.errors.forEach(err => {
+              const el = logToTerminal(`[Line ${err.line}] ${err.source} Error: ${err.message}`, 'error');
+              el.onclick = () => highlightLine(err.line);
             });
-            // Notice we do NOT "return" here; we continue to show tokens
+          } else {
+            statusBadge.innerText = "BUILD SUCCESS";
+            statusBadge.className = "status-badge status-success";
+            logToTerminal("> Build Success! No syntax errors found.", 'success');
           }
 
-          if (data.tokens.length === 0 && !data.error) {
-            tokenPanel.innerHTML = "No tokens found.";
-            return;
-          }
+          // C. HANDLE TOKENS
+          lastTokens = data.tokens || [];
+          renderTokens();
 
-          // 2. DISPLAY TOKENS
-          data.tokens.forEach((t) => {
-            const div = document.createElement("div");
-            div.className = "token-box";
-            div.innerHTML = `
-              <span class="lexeme-text">${t.value !== null ? t.value : ""}</span>
-              <span class="token-type">${t.type}</span>
-            `;
-            tokenPanel.appendChild(div);
-          });
         } catch (err) {
-          tokenPanel.innerHTML = `<div style="color:red;">Network error</div>`;
+          logToTerminal("> Critical Error: Could not connect to server.", 'error');
         }
       };
 
-      document.getElementById("aboutBtn").onclick = () => {
-        document.getElementById("aboutModal").style.display = "block";
+      // --- 4. TOKEN RENDERING ---
+      function renderTokens() {
+        const panel = document.getElementById("tokenPanel");
+        const filter = document.getElementById("filterTokens").checked;
+        panel.innerHTML = "";
+
+        if (lastTokens.length === 0) {
+          panel.innerHTML = "<div style='opacity:0.6'>No tokens</div>";
+          return;
+        }
+
+        lastTokens.forEach(t => {
+          if (filter) {
+            if (t.type === 'NEWLINE' || t.type.startsWith('DELIM') || t.type === 'COMMENT') return;
+          }
+
+          const div = document.createElement("div");
+          let styleClass = "";
+          if (t.type === 'KEYWORD') styleClass = "keyword";
+          else if (t.type === 'IDENTIFIER') styleClass = "identifier";
+          else if (t.type.startsWith('TYPE') || t.type.endsWith('LITERAL')) styleClass = "literal";
+
+          // FIX: Add quotes to string literals for display
+          let displayValue = t.value || "";
+          if (t.type === 'STRING_LITERAL') {
+            displayValue = `"${displayValue}"`;
+          }
+
+          div.className = `token-box ${styleClass}`;
+          div.innerHTML = `
+            <span style="font-weight:bold;">${displayValue}</span>
+            <span style="font-size:0.8em; color:#666;">${t.type}</span>
+          `;
+          panel.appendChild(div);
+        });
+      }
+
+      // --- 5. EVENT LISTENERS ---
+      document.getElementById("filterTokens").onchange = renderTokens;
+      
+      document.getElementById('codeInput').addEventListener('input', () => {
+        if (currentFilename !== 'Manual Input') {
+          currentFilename = 'Manual Input';
+          document.getElementById('fileNameDisplay').innerText = 'Manual Input'; 
+        }
+      });
+
+      document.getElementById('uploadBtn').onclick = () => document.getElementById('fileInput').click();
+      
+      document.getElementById('fileInput').onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          currentFilename = file.name;
+          document.getElementById('fileNameDisplay').innerText = file.name;
+          const reader = new FileReader();
+          reader.onload = (ev) => document.getElementById('codeInput').value = ev.target.result;
+          reader.readAsText(file);
+        }
       };
 
-      document.querySelector(".close").onclick = () => {
-        document.getElementById("aboutModal").style.display = "none";
-      };
+      // --- 6. MODAL EVENT LISTENERS ---
+      const modal = document.getElementById("aboutModal");
+      const btn = document.getElementById("aboutBtn");
+      const span = document.getElementsByClassName("close")[0];
 
-      window.onclick = (event) => {
-        const modal = document.getElementById("aboutModal");
-        if (event.target === modal) {
+      btn.onclick = function() {
+        modal.style.display = "block";
+      }
+
+      span.onclick = function() {
+        modal.style.display = "none";
+      }
+
+      window.onclick = function(event) {
+        if (event.target == modal) {
           modal.style.display = "none";
         }
-      };
+      }
     </script>
   </body>
 </html>
