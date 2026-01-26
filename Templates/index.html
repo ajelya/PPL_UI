@@ -47,6 +47,11 @@
         display: flex; justify-content: space-between; align-items: flex-start;
         border-radius: 4px; border: 1px solid #bfbfbf; gap: 15px; 
       }
+      .error-box {
+        background: #2b0000; color: #ff4d4d; padding: 12px; border-radius: 4px;
+        border: 1px solid red; font-size: 0.85rem; white-space: pre-wrap;
+        margin-bottom: 10px; font-family: monospace;
+      }
       .lexeme-text {
         text-align: left; word-break: break-word; white-space: pre-wrap; flex: 1;
       }
@@ -146,9 +151,24 @@
     </div>
 
     <script>
-      let currentFilename = 'Manual Input'; // Default filename changed here
+      let currentFilename = 'Manual Input';
 
-      // Reset filename if user types manually
+      function highlightLine(lineNumber) {
+        const textarea = document.getElementById('codeInput');
+        const lines = textarea.value.split('\n');
+        if (lineNumber < 1 || lineNumber > lines.length) return;
+        
+        let start = 0;
+        for (let i = 0; i < lineNumber - 1; i++) {
+          start += lines[i].length + 1; // +1 for \n
+        }
+        const end = start + lines[lineNumber - 1].length;
+        
+        textarea.focus();
+        textarea.setSelectionRange(start, end);
+        textarea.scrollTop = (lineNumber - 1) * textarea.scrollHeight / lines.length;
+      }
+
       document.getElementById('codeInput').addEventListener('input', () => {
         if (currentFilename !== 'Manual Input') {
           currentFilename = 'Manual Input';
@@ -165,7 +185,6 @@
         if (file) {
           currentFilename = file.name;
           document.getElementById('fileNameDisplay').innerText = `Current File: ${currentFilename}`;
-          
           const reader = new FileReader();
           reader.onload = (e) => {
             document.getElementById('codeInput').value = e.target.result;
@@ -191,29 +210,42 @@
           });
           const data = await resp.json();
 
-          if (data.error) {
-            // FIX: Escape HTML characters to prevent rendering bugs
-            const safeError = data.error.replace(/</g, "&lt;").replace(/>/g, "&gt;");
-            tokenPanel.innerHTML = `<div style="color:red; white-space: pre-wrap;">Error: ${safeError}</div>`;
-            return;
+          // Reset the panel
+          tokenPanel.innerHTML = "";
+
+          // 1. DISPLAY ERRORS (If any)
+          if (data.errors && data.errors.length > 0) {
+            data.errors.forEach((err) => {
+              const safeMessage = err.message.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+              const errDiv = document.createElement("div");
+              errDiv.className = "error-box";
+              errDiv.innerHTML = `<strong>LEXICAL ERROR:</strong> ${safeMessage}<br><em>Line ${err.line}</em>`;
+              errDiv.style.cursor = "pointer";
+              errDiv.title = "Click to highlight line " + err.line;
+              errDiv.onclick = () => {
+                highlightLine(err.line);
+              };
+              tokenPanel.appendChild(errDiv);
+            });
+            // Notice we do NOT "return" here; we continue to show tokens
           }
 
-          if (data.tokens.length === 0) {
+          if (data.tokens.length === 0 && !data.error) {
             tokenPanel.innerHTML = "No tokens found.";
             return;
           }
 
-          tokenPanel.innerHTML = "";
+          // 2. DISPLAY TOKENS
           data.tokens.forEach((t) => {
             const div = document.createElement("div");
             div.className = "token-box";
             div.innerHTML = `
-          <span class="lexeme-text">${t.value !== null ? t.value : ""}</span>
-          <span class="token-type">${t.type}</span>
-        `;
+              <span class="lexeme-text">${t.value !== null ? t.value : ""}</span>
+              <span class="token-type">${t.type}</span>
+            `;
             tokenPanel.appendChild(div);
           });
-        } catch {
+        } catch (err) {
           tokenPanel.innerHTML = `<div style="color:red;">Network error</div>`;
         }
       };

@@ -15,20 +15,31 @@ def index():
 def lexical_analysis():
     data = request.get_json()
     code = data.get('code', '')
-    # FIX: Changed default from '<input>' to 'Manual Input' to prevent HTML rendering issues
     filename = data.get('filename', 'Manual Input')
     
-    tokens, error = run(filename, code)
+    # Modified to receive list of errors
+    tokens, errors = run(filename, code)
 
-    if error:
-        return jsonify({'error': error.as_string(), 'tokens': []})
+    # Convert errors to list of dicts
+    error_list = []
+    if errors:
+        for err in errors:
+            error_list.append({
+                'message': err.details,
+                'line': err.pos_start.ln + 1,  # 1-based
+                'col': err.pos_start.col + 1
+            })
 
     token_list = [
         {'type': tok.type, 'value': str(tok.value) if tok.value is not None else None}
         for tok in tokens
     ]
 
-    return jsonify({'error': None, 'tokens': token_list})
+    # Returning both tokens and errors simultaneously
+    return jsonify({
+        'errors': error_list, 
+        'tokens': token_list
+    })
 
 if __name__ == '__main__':
     app.run(debug=True)

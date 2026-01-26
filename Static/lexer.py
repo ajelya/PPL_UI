@@ -6,7 +6,7 @@ capital_letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 small_letters   = "abcdefghijklmnopqrstuvwxyz"
 letters = capital_letters + small_letters
 numbers = "0123456789"
-special_characters = "!%^&*()-=+[],./:#@_\"'{}? "
+special_characters = "!%^&*()-=+[],./:#@_\"'{}? |~`\\"
 
 ####################################
 # ERRORS
@@ -148,7 +148,35 @@ RESERVED_WORDS = {
     'try','catch','finally','raise','ensure'
 }
 
-NOISE_WORDS = {'the', 'then', 'of'}
+####################################
+# OPERATOR TOKENS
+####################################
+
+OPERATOR_TOKENS = {
+    '+': TT_ARITH_PLUS,
+    '-': TT_ARITH_MINUS,
+    '*': TT_ARITH_MUL,
+    '/': TT_ARITH_DIV,
+    '%': TT_ARITH_MOD,
+    '**': TT_ARITH_POW,
+    '//': TT_ARITH_FLOOR,
+    '=': TT_ASSIGN,
+    '==': TT_REL_EQUAL,
+    '!=': TT_REL_NOT_EQ,
+    '<': TT_REL_LT,
+    '>': TT_REL_GT,
+    '<=': TT_REL_LTE,
+    '>=': TT_REL_GTE,
+    '+=': TT_ASSIGN_ADD,
+    '-=': TT_ASSIGN_SUB,
+    '*=': TT_ASSIGN_MUL,
+    '/=': TT_ASSIGN_DIV,
+    '%=': TT_ASSIGN_MOD,
+    '**=': TT_ASSIGN_POW,
+    '//=': TT_ASSIGN_FLOOR,
+}
+
+VALID_OPERATORS = set(OPERATOR_TOKENS.keys())
 
 ####################################
 # LEXER
@@ -172,6 +200,7 @@ class Lexer:
 
     def make_tokens(self):
         tokens = []
+        errors = []  # Changed: Store multiple errors in a list
 
         while self.current_char is not None:
             # whitespace
@@ -193,7 +222,7 @@ class Lexer:
                 tokens.append(Token(TT_NEWLINE, '\\n'))
                 self.advance()
 
-            # identifiers (UPDATED: allow starting with underscore)
+            # identifiers
             elif self.current_char in letters or self.current_char == '_':
                 tokens.append(self.make_identifier())
 
@@ -208,50 +237,10 @@ class Lexer:
                 tokens.append(self.make_string("'"))
 
             # Operators
-            elif self.current_char == '+':
-                tok, err = self._make_plus()
-                if err: return [], err
-                tokens.append(tok)
-
-            elif self.current_char == '-':
-                tok, err = self._make_minus()
-                if err: return [], err
-                tokens.append(tok)
-
-            elif self.current_char == '*':
-                tok, err = self._make_star()
-                if err: return [], err
-                tokens.append(tok)
-
-            elif self.current_char == '/':
-                tok, err = self._make_slash()
-                if err: return [], err
-                tokens.append(tok)
-
-            elif self.current_char == '%':
-                tok, err = self._make_mod()
-                if err: return [], err
-                tokens.append(tok)
-
-            elif self.current_char == '=':
-                tok, err = self._make_equals()
-                if err: return [], err
-                tokens.append(tok)
-
-            elif self.current_char == '!':
-                tok, err = self._make_not_equals()
-                if err: return [], err
-                tokens.append(tok)
-
-            elif self.current_char == '<':
-                tok, err = self._make_less()
-                if err: return [], err
-                tokens.append(tok)
-
-            elif self.current_char == '>':
-                tok, err = self._make_greater()
-                if err: return [], err
-                tokens.append(tok)
+            elif self.current_char in '+-*/%=!<>':
+                tok, err = self.make_operator()
+                if err: errors.append(err)
+                if tok: tokens.append(tok)
 
             # Delimiters
             elif self.current_char == '(':
@@ -271,12 +260,22 @@ class Lexer:
                     tokens.append(Token(TT_DELIM_DOT, '.')); self.advance()
 
             else:
+                # Catch unknown characters or sequences, add to errors, and advance
                 pos_start = self.pos.copy()
-                ch = self.current_char
-                self.advance()
-                return [], IllegalCharError(pos_start, self.pos, f"'{ch}'")
+                unknown_str = ''
+                while self.current_char is not None and self.current_char in special_characters:
+                    unknown_str += self.current_char
+                    self.advance()
+                if unknown_str:
+                    errors.append(IllegalCharError(pos_start, self.pos, f"'{unknown_str}'"))
+                else:
+                    # If not special, it's truly unknown
+                    ch = self.current_char
+                    self.advance()
+                    errors.append(IllegalCharError(pos_start, self.pos, f"'{ch}'"))
 
-        return tokens, None
+        # Return both tokens and the list of errors
+        return tokens, (errors if len(errors) > 0 else None)
 
     ####################
     # helpers
@@ -331,99 +330,16 @@ class Lexer:
         if dot_count == 0: return Token(TT_TYPE_INT, int(num_str))
         return Token(TT_TYPE_FLOAT, float(num_str))
 
-    ####################
-    # STRICT OPERATOR HELPERS
-    ####################
-
-    def _make_plus(self):
+    def make_operator(self):
         pos_start = self.pos.copy()
-        self.advance()
-        if self.current_char == '=':
-            self.advance(); return Token(TT_ASSIGN_ADD, '+='), None
-        if self.current_char == '+':
-            return None, IllegalCharError(pos_start, self.pos, "'++'")
-        return Token(TT_ARITH_PLUS, '+'), None
-
-    def _make_minus(self):
-        pos_start = self.pos.copy()
-        self.advance()
-        if self.current_char == '=':
-            self.advance(); return Token(TT_ASSIGN_SUB, '-='), None
-        if self.current_char == '-':
-            return None, IllegalCharError(pos_start, self.pos, "'--'")
-        return Token(TT_ARITH_MINUS, '-'), None
-
-    def _make_star(self):
-        pos_start = self.pos.copy()
-        self.advance()
-        if self.current_char == '*':
+        op_str = ''
+        while self.current_char is not None and self.current_char in '+-*/%=!<>':
+            op_str += self.current_char
             self.advance()
-            if self.current_char == '=':
-                self.advance(); return Token(TT_ASSIGN_POW, '**='), None
-            if self.current_char == '*':
-                return None, IllegalCharError(pos_start, self.pos, "'***'")
-            return Token(TT_ARITH_POW, '**'), None
-        if self.current_char == '=':
-            self.advance(); return Token(TT_ASSIGN_MUL, '*='), None
-        return Token(TT_ARITH_MUL, '*'), None
-
-    def _make_slash(self):
-        pos_start = self.pos.copy()
-        self.advance()
-        if self.current_char == '/':
-            self.advance()
-            if self.current_char == '=':
-                self.advance(); return Token(TT_ASSIGN_FLOOR, '//='), None
-            if self.current_char == '/':
-                return None, IllegalCharError(pos_start, self.pos, "'///'")
-            return Token(TT_ARITH_FLOOR, '//'), None
-        if self.current_char == '=':
-            self.advance(); return Token(TT_ASSIGN_DIV, '/='), None
-        return Token(TT_ARITH_DIV, '/'), None
-
-    def _make_mod(self):
-        pos_start = self.pos.copy()
-        self.advance()
-        if self.current_char == '=':
-            self.advance(); return Token(TT_ASSIGN_MOD, '%='), None
-        if self.current_char == '%':
-            return None, IllegalCharError(pos_start, self.pos, "'%%'")
-        return Token(TT_ARITH_MOD, '%'), None
-
-    def _make_equals(self):
-        pos_start = self.pos.copy()
-        self.advance()
-        if self.current_char == '=':
-            self.advance()
-            if self.current_char == '=':
-                return None, IllegalCharError(pos_start, self.pos, "'==='")
-            return Token(TT_REL_EQUAL, '=='), None
-        return Token(TT_ASSIGN, '='), None
-
-    def _make_not_equals(self):
-        pos_start = self.pos.copy()
-        self.advance()
-        if self.current_char == '=':
-            self.advance(); return Token(TT_REL_NOT_EQ, '!='), None
-        return None, IllegalCharError(pos_start, self.pos, "'!'")
-
-    def _make_less(self):
-        pos_start = self.pos.copy()
-        self.advance()
-        if self.current_char == '=':
-            self.advance(); return Token(TT_REL_LTE, '<='), None
-        if self.current_char == '<':
-            return None, IllegalCharError(pos_start, self.pos, "'<<'")
-        return Token(TT_REL_LT, '<'), None
-
-    def _make_greater(self):
-        pos_start = self.pos.copy()
-        self.advance()
-        if self.current_char == '=':
-            self.advance(); return Token(TT_REL_GTE, '>='), None
-        if self.current_char == '>':
-            return None, IllegalCharError(pos_start, self.pos, "'>>'")
-        return Token(TT_REL_GT, '>'), None
+        if op_str in VALID_OPERATORS:
+            return Token(OPERATOR_TOKENS[op_str], op_str), None
+        else:
+            return None, IllegalCharError(pos_start, self.pos, f"'{op_str}'")
 
 ####################################
 # RUN
@@ -431,5 +347,5 @@ class Lexer:
 
 def run(fn, text):
     lexer = Lexer(fn, text)
-    tokens, error = lexer.make_tokens()
-    return tokens, error
+    tokens, error_list = lexer.make_tokens()
+    return tokens, error_list
