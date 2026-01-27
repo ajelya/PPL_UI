@@ -48,7 +48,6 @@ class Parser:
     def current_val(self, val):
         return self.current_tok is not None and self.current_tok.value == val
 
-    # NEW: Safe helper to get current type without crashing
     @property
     def current_type(self):
         return self.current_tok.type if self.current_tok else None
@@ -63,7 +62,6 @@ class Parser:
             try:
                 self.statement()
             except Exception as e:
-                # This catches the crash and reports it nicely
                 if not self.errors:
                     self.report_error(f"Critical Parser Error: {str(e)}")
                 self.synchronize()
@@ -76,10 +74,9 @@ class Parser:
         if self.current_val('def'):
             self.function_definition()
         
-        # FIX: Use safe property 'current_type' instead of 'current_tok.type'
-        elif self.current_type in (TT_TYPE_INT, TT_TYPE_FLOAT, TT_TYPE_STR, TT_TYPE_BOOL, 
-                                     TT_TYPE_LIST, TT_TYPE_TUPLE, TT_TYPE_SET, TT_TYPE_DICT):
-             self.declaration_statement()
+        elif self.current_type in (TT_TYPE_INT, TT_TYPE_FLOAT, TT_TYPE_STR, TT_TYPE_BOOL,
+                                    TT_TYPE_LIST, TT_TYPE_TUPLE, TT_TYPE_SET, TT_TYPE_DICT):
+            self.declaration_statement()
         
         elif self.current_val('if'): self.conditional_statement()
         elif self.current_val('while'): self.while_statement()
@@ -89,11 +86,12 @@ class Parser:
         elif self.current_val('pass'): self.advance(); self.consume_statement_end()
         
         elif self.current_val('linkedList') or self.current_val('tree') or \
-             self.current_val('graph') or self.current_val('stack') or \
-             self.current_val('queue') or self.current_val('heap'):
-             self.dsarv_declaration()
+            self.current_val('graph') or self.current_val('stack') or \
+            self.current_val('queue') or self.current_val('heap'):
+            self.dsarv_declaration()
 
         elif self.current_is(TT_IDENTIFIER):
+            # Check if this is a standalone method call (e.g. stack.push(...))
             nxt = self.peek()
             if nxt and nxt.type == TT_DELIM_DOT:
                 self.dsarv_operation()
@@ -113,10 +111,10 @@ class Parser:
         idx = self.tok_idx
         while idx < len(self.tokens):
             t = self.tokens[idx]
-            if t is None: break # Safety check
+            if t is None: break 
             if t.type == TT_NEWLINE: return False
             if t.type in (TT_ASSIGN, TT_ASSIGN_ADD, TT_ASSIGN_SUB, TT_ASSIGN_MUL, 
-                          TT_ASSIGN_DIV, TT_ASSIGN_FLOOR, TT_ASSIGN_MOD, TT_ASSIGN_POW):
+                        TT_ASSIGN_DIV, TT_ASSIGN_FLOOR, TT_ASSIGN_MOD, TT_ASSIGN_POW):
                 return True
             idx += 1
         return False
@@ -151,8 +149,8 @@ class Parser:
             self.synchronize()
             return
         if self.current_is(TT_NEWLINE) or self.current_tok is None:
-             self.consume_statement_end()
-             return
+            self.consume_statement_end()
+            return
         self.assignment_statement()
 
     def assignment_statement(self):
@@ -160,21 +158,19 @@ class Parser:
 
         if self.current_is(TT_DELIM_COLON):
             self.advance() 
-            # Safe check
             if self.current_type in (TT_TYPE_INT, TT_TYPE_FLOAT, TT_TYPE_STR, TT_TYPE_BOOL, 
-                                         TT_TYPE_LIST, TT_TYPE_TUPLE, TT_TYPE_SET, TT_TYPE_DICT, TT_IDENTIFIER):
+                                        TT_TYPE_LIST, TT_TYPE_TUPLE, TT_TYPE_SET, TT_TYPE_DICT, TT_IDENTIFIER):
                 self.advance()
             else: self.report_error("Expected type after ':'")
 
-        # Safe check
         if self.current_type in (TT_ASSIGN, TT_ASSIGN_ADD, TT_ASSIGN_SUB, TT_ASSIGN_MUL, 
-                                     TT_ASSIGN_DIV, TT_ASSIGN_FLOOR, TT_ASSIGN_MOD, TT_ASSIGN_POW):
+                                    TT_ASSIGN_DIV, TT_ASSIGN_FLOOR, TT_ASSIGN_MOD, TT_ASSIGN_POW):
             self.advance()
             self.parse_value_list()
         else:
-             self.report_error("Expected assignment operator")
-             self.synchronize()
-             return
+            self.report_error("Expected assignment operator")
+            self.synchronize()
+            return
         self.consume_statement_end()
 
     def conditional_statement(self):
@@ -232,13 +228,12 @@ class Parser:
         self.advance() # ID
         self.advance() # Dot
         
-        # Double check for EOF
         if self.current_tok is None:
             self.report_error("Unexpected End of File after '.'")
             return
         
-        # Safe check
-        if self.current_type not in (TT_KEYWORD, TT_IDENTIFIER): 
+        # KEYWORDS are allowed here because 'push', 'pop', 'peek' are keywords
+        if self.current_type not in (TT_KEYWORD, TT_IDENTIFIER):
             self.report_error("Expected operation name")
         else: 
             self.advance()
@@ -253,7 +248,7 @@ class Parser:
     def return_statement(self):
         self.advance()
         if not self.current_is(TT_NEWLINE) and self.current_tok is not None:
-             self.expression()
+            self.expression()
         self.consume_statement_end()
 
     def parse_condition(self): self.expression()
@@ -269,22 +264,22 @@ class Parser:
         
     def equality(self):
         self.relational()
-        while self.current_type in (TT_REL_EQUAL, TT_REL_NOT_EQ): 
+        while self.current_type in (TT_REL_EQUAL, TT_REL_NOT_EQ):
             self.advance(); self.relational()
             
     def relational(self):
         self.arithmetic()
-        while self.current_type in (TT_REL_LT, TT_REL_GT, TT_REL_LTE, TT_REL_GTE): 
+        while self.current_type in (TT_REL_LT, TT_REL_GT, TT_REL_LTE, TT_REL_GTE):
             self.advance(); self.arithmetic()
             
     def arithmetic(self):
         self.term()
-        while self.current_type in (TT_ARITH_PLUS, TT_ARITH_MINUS): 
+        while self.current_type in (TT_ARITH_PLUS, TT_ARITH_MINUS):
             self.advance(); self.term()
             
     def term(self):
         self.factor()
-        while self.current_type in (TT_ARITH_MUL, TT_ARITH_DIV, TT_ARITH_FLOOR, TT_ARITH_MOD): 
+        while self.current_type in (TT_ARITH_MUL, TT_ARITH_DIV, TT_ARITH_FLOOR, TT_ARITH_MOD):
             self.advance(); self.factor()
             
     def factor(self):
@@ -294,24 +289,49 @@ class Parser:
         
     def power(self):
         self.primary()
-        if self.current_type == TT_ARITH_POW: 
+        if self.current_type == TT_ARITH_POW:
             self.advance(); self.factor()
 
     def primary(self):
         tok = self.current_tok
-        if tok is None: 
+        if tok is None:
             self.report_error("Unexpected End of File (Expected value)")
             return
 
         if tok.type in (TT_INT_LITERAL, TT_FLOAT_LITERAL, TT_STRING, TT_BOOL_LITERAL):
             self.advance()
+        
         elif tok.type == TT_IDENTIFIER:
             self.advance()
+            
+            # --- UPDATED: Handle function calls AND method calls (dot notation) ---
+            
+            # 1. Standard Function Call: func(args)
             if self.current_is(TT_DELIM_LPAREN):
                 self.advance()
                 if not self.current_is(TT_DELIM_RPAREN): self.parse_value_list()
                 if self.current_is(TT_DELIM_RPAREN): self.advance()
                 else: self.report_error("Expected ')'")
+
+            # 2. Method Call / Property Access: obj.method(args) or obj.prop
+            # We use a loop to allow chaining like obj.x.y.z
+            while self.current_is(TT_DELIM_DOT):
+                self.advance() # Eat '.'
+                
+                # The method name might be a generic IDENTIFIER or a specific KEYWORD (like 'peek', 'push')
+                if not self.current_is(TT_IDENTIFIER) and not self.current_is(TT_KEYWORD):
+                    self.report_error("Expected property or method name after '.'")
+                    return
+                
+                self.advance() # Eat the name
+                
+                # Check for optional parentheses ()
+                if self.current_is(TT_DELIM_LPAREN):
+                    self.advance()
+                    if not self.current_is(TT_DELIM_RPAREN): self.parse_value_list()
+                    if self.current_is(TT_DELIM_RPAREN): self.advance()
+                    else: self.report_error("Expected ')'")
+
         elif tok.type == TT_DELIM_LPAREN:
             self.advance()
             self.expression()
@@ -323,8 +343,8 @@ class Parser:
             if self.current_is(TT_DELIM_RBRACKET): self.advance()
             else: self.report_error("Expected ']'")
         else:
-             self.report_error(f"Unexpected token '{tok.value}'")
-             self.advance()
+            self.report_error(f"Unexpected token '{tok.value}'")
+            self.advance()
 
     def parse_id_list(self):
         if not self.current_is(TT_IDENTIFIER): self.report_error("Expected identifier"); return
@@ -377,9 +397,9 @@ class Parser:
     def synchronize(self):
         self.advance()
         while self.current_tok is not None:
-            if self.current_type == TT_NEWLINE: # Use safe property
+            if self.current_type == TT_NEWLINE:
                 self.advance()
                 return
-            if self.current_type == TT_KEYWORD: # Use safe property
+            if self.current_type == TT_KEYWORD:
                 return
             self.advance()
