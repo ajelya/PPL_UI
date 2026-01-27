@@ -359,33 +359,14 @@ class Lexer:
 
     def make_operator(self):
         pos_start = self.pos.copy()
-        
-        # FIX: Longest Match approach (Greedy check)
-        # Check 3 chars ahead (e.g. **=)
-        c1 = self.current_char
-        c2 = self.peek(1)
-        c3 = self.peek(2)
-        
-        op3 = (c1 or '') + (c2 or '') + (c3 or '')
-        if len(op3) == 3 and op3 in VALID_OPERATORS:
-            self.advance(); self.advance(); self.advance()
-            return Token(OPERATOR_TOKENS[op3], op3, pos_start, self.pos), None
-
-        # Check 2 chars ahead (e.g. ==, <=, +=)
-        op2 = (c1 or '') + (c2 or '')
-        if len(op2) == 2 and op2 in VALID_OPERATORS:
-            self.advance(); self.advance()
-            return Token(OPERATOR_TOKENS[op2], op2, pos_start, self.pos), None
-
-        # Check 1 char (e.g. +, -)
-        op1 = (c1 or '')
-        if op1 in VALID_OPERATORS:
+        op_str = ''
+        while self.current_char is not None and self.current_char in '+-*/%=!<>':
+            op_str += self.current_char
             self.advance()
-            return Token(OPERATOR_TOKENS[op1], op1, pos_start, self.pos), None
-
-        # Fallback error
-        self.advance()
-        return None, IllegalCharError(pos_start, self.pos, f"'{op1}'")
+        if op_str in VALID_OPERATORS:
+            return Token(OPERATOR_TOKENS[op_str], op_str, pos_start, self.pos), None
+        else:
+            return None, IllegalCharError(pos_start, self.pos, f"'{op_str}'")
 
 def run(fn, text):
     lexer = Lexer(fn, text)
