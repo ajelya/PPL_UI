@@ -48,12 +48,37 @@
       .status-success { background-color: #28a745; }
       .status-error { background-color: #dc3545; }
 
-      /* Code Area */
+      /* --- EDITOR CONTAINER (New for Line Numbers) --- */
+      .editor-wrapper {
+        flex: 2; display: flex; 
+        background: #fff; border-radius: 4px; border: 1px solid #bfbfbf;
+        overflow: hidden; position: relative;
+      }
+      
+      .line-numbers {
+        width: 45px; 
+        background: #f0f0f0; 
+        color: #999; 
+        text-align: right; 
+        padding: 15px 5px; 
+        font-family: 'Consolas', 'Courier New', monospace; 
+        font-size: 1.1rem; 
+        line-height: 1.5; 
+        border-right: 1px solid #ddd;
+        user-select: none;
+        white-space: pre;
+        overflow: hidden;
+      }
+
       .code-area {
-        flex: 2; background: #fff; color: #111; font-family: 'Consolas', 'Courier New', monospace;
-        padding: 15px; border-radius: 4px; border: 1px solid #bfbfbf;
+        flex: 1; 
+        border: none; 
+        background: transparent;
+        color: #111; font-family: 'Consolas', 'Courier New', monospace;
+        padding: 15px; 
         font-size: 1.1rem; resize: none; overflow: auto; line-height: 1.5;
         white-space: pre;
+        outline: none;
       }
 
       /* Terminal Area */
@@ -165,10 +190,13 @@
           <div id="statusBadge" class="status-badge">READY</div>
         </div>
         
-        <textarea id="codeInput" class="code-area" placeholder="# Type your DSArv code here...
+        <div class="editor-wrapper">
+            <div id="lineNumbers" class="line-numbers">1</div>
+            <textarea id="codeInput" class="code-area" placeholder="# Type your DSArv code here...
 int x = 10
 if x > 5:
     print('Hello World')"></textarea>
+        </div>
 
         <div class="terminal-container">
           <div class="terminal-header">
@@ -232,6 +260,25 @@ if x > 5:
       let currentFilename = 'Manual Input';
       let lastTokens = [];
 
+      // --- LINE NUMBER LOGIC ---
+      const codeInput = document.getElementById('codeInput');
+      const lineNumbers = document.getElementById('lineNumbers');
+
+      const updateLineNumbers = () => {
+        const numberOfLines = codeInput.value.split('\n').length;
+        lineNumbers.innerHTML = Array(numberOfLines).fill(0).map((_, i) => i + 1).join('\n');
+      };
+
+      const syncScroll = () => {
+        lineNumbers.scrollTop = codeInput.scrollTop;
+      };
+
+      // Attach listeners
+      codeInput.addEventListener('input', updateLineNumbers);
+      codeInput.addEventListener('scroll', syncScroll);
+      // Initialize
+      updateLineNumbers();
+
       // --- 1. HIGHLIGHT LOGIC ---
       function highlightLine(lineNumber) {
         const textarea = document.getElementById('codeInput');
@@ -248,7 +295,7 @@ if x > 5:
         textarea.focus();
         textarea.setSelectionRange(start, end);
         // Scroll to line
-        const lineHeight = 24; 
+        const lineHeight = 26.4; // Approx based on font size/line-height
         textarea.scrollTop = (lineNumber - 1) * lineHeight - (textarea.clientHeight / 2);
       }
 
@@ -355,6 +402,7 @@ if x > 5:
       document.getElementById("filterTokens").onchange = renderTokens;
       
       document.getElementById('codeInput').addEventListener('input', () => {
+        // Also update line numbers on input (already attached above, but good to keep logic together)
         if (currentFilename !== 'Manual Input') {
           currentFilename = 'Manual Input';
           document.getElementById('fileNameDisplay').innerText = 'Manual Input'; 
@@ -369,7 +417,11 @@ if x > 5:
           currentFilename = file.name;
           document.getElementById('fileNameDisplay').innerText = file.name;
           const reader = new FileReader();
-          reader.onload = (ev) => document.getElementById('codeInput').value = ev.target.result;
+          reader.onload = (ev) => {
+              document.getElementById('codeInput').value = ev.target.result;
+              // Trigger update for line numbers
+              updateLineNumbers();
+          };
           reader.readAsText(file);
         }
       };
